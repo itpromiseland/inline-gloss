@@ -1,17 +1,17 @@
-<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:"><title>随读 · Inline Gloss</title>
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';connect-src https://raw.githubusercontent.com/mahavivo/english-wordlists/;script-src 'unsafe-inline';style-src 'unsafe-inline';img-src data:"><title>随读 · Inline Gloss</title>
 <style>
 body{margin:auto;max-width:850px;padding:4vw;background:#faf8f1;color:#193e3c;font:16px/1.7 system-ui}header{border-top:4px solid;padding-top:12px;letter-spacing:3px}h1{font: bold clamp(35px,6vw,58px) Georgia;margin-bottom:12px}fieldset{border:1px solid #ccd4c9;border-radius:12px;margin:25px 0;padding:22px;background:#fffefa}label{display:block;margin:12px 0}input{display:block;max-width:96%}button,select,input::file-selector-button{font:inherit;background:#175850;color:white;padding:9px 15px;border:none;border-radius:6px;cursor:pointer;margin:5px 5px 5px 0}input::file-selector-button,select{background:#e1ede5;color:#12463d}button:disabled{opacity:.4}nav{position:sticky;top:0;background:#faf8f1;padding:6px 0;border-block:1px solid #ccd4c9}main{white-space:pre-wrap;font:21px/1.9 Georgia;overflow-wrap:anywhere}b{font:16px system-ui;color:#00766c}output{color:#994928}h2{font-size:1.3em}
 summary{cursor:pointer;color:#175850}details{margin:12px 0}footer,small{color:#47645e;font-size:14px}footer{margin-top:32px;border-top:1px solid #ccd4c9}a{color:#175850}pre{white-space:pre-wrap}fieldset{min-width:0}</style><header>随读　 /　 INLINE GLOSS</header><h1>读英文，自己选难度。</h1>只在本机处理 · 无需注册 · 支持 EPUB 和 TXT
 <fieldset><label>01　选择英文书刊或文章<input id=book type=file accept=".txt,.epub"></label>
-<small>已内置 12031 个词条 · 无需上传词库</small>
-<details><summary>自定义词表（选填）</summary>
-<label>替换内置词表 · COCA 或其他 TSV<input id=dict type=file accept=".txt,.tsv"></label>
+<small>COCA 最高 20,200 词 · 牛津补充词表 · 无需上传词库</small>
+<label><input style="display:inline" type=checkbox id=online checked> 从 GitHub 加载词表（仅传输词表请求，书刊留在本机）</label><details><summary>自定义词表（选填）</summary>
+<label>替换默认词表 · COCA 或其他 TSV<input id=dict type=file accept=".txt,.tsv"></label>
 <label>补充词表 · 牛津 OALD8 格式<input id=ox type=file accept=".txt"></label>
 <small>主词表请用 UTF-8，以制表符分隔排名、单词、中文释义和可选词形。更换后请重新载入。</small></details>
 <button id=start>载入阅读</button> <output id=msg>选择 TXT 或 EPUB 即可开始</output></fieldset>
 <nav><select id=level aria-label="词汇量"><option value="">选择词汇量</option></select><button id=html disabled>下载 HTML</button><button id=epub disabled>下载 EPUB</button></nav>
 <main id=reader>选择词汇量后，排名更靠后的词将显示中文括注。</main>
-<footer><p>内置分级按 <a href="https://github.com/sloria/TextBlob/blob/dev/src/textblob/en/en-spelling.txt">TextBlob</a> 语料词频估算，含少量人工补词，非 COCA 排名。中文释义与词形选自 <a href="https://github.com/skywind3000/ECDICT">ECDICT</a>，词义仅供参考。自定义词表格式参考 <a href="https://github.com/mahavivo/english-wordlists">mahavivo/english-wordlists</a>。</p><details><summary>词库许可与致谢</summary><pre>MIT License
+<footer><p>离线备用词库（12,031 词）按 <a href="https://github.com/sloria/TextBlob/blob/dev/src/textblob/en/en-spelling.txt">TextBlob</a> 语料词频估算，含少量人工补词，非 COCA 排名。中文释义与词形选自 <a href="https://github.com/skywind3000/ECDICT">ECDICT</a>，词义仅供参考。在线 COCA 排名、部分中文释义及牛津补充词表来自 <a href="https://github.com/mahavivo/english-wordlists">mahavivo/english-wordlists</a>。</p><details><summary>词库许可与致谢</summary><pre>MIT License
 
 Copyright (c) 2025 Linwei
 
@@ -81,8 +81,28 @@ function levels(max){
  L.add(new Option(String(max),max));L.add(new Option('纯英文',20201))
  L.value=prev && (+prev<=max||+prev===20201)?prev:''
 }
-levels(12031)
+levels(20200)
 
+
+let label='',cache
+async function remote(file){
+ const res=await fetch('https://raw.githubusercontent.com/mahavivo/english-wordlists/395cebd583d97be61b065d281d16dc49c7e4a8b0/'+file+'.txt',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)})
+ if(!res.ok)throw Error('词表请求失败')
+ return res.text()
+}
+async function loadLists(){
+ const [keys,defs,ox]=await Promise.all([remote('COCA_20000'),remote('COCA_with_translation'),remote('OALD8_abridged_edited').catch(()=>'')])
+ const ranks=keys.trim().toLowerCase().split(/\r?\n/)
+ const meanings=new Map()
+ for(const block of defs.split(/—{5,}/)){
+  const [w,...lines]=block.trim().split(/\r?\n/)
+  const g=lines.find(x=>/[一-龥]/.test(x))
+  if(g&&!meanings.has(w.toLowerCase()))meanings.set(w.toLowerCase(),g)
+ }
+ if(ranks.length!==20200||meanings.size<15000)throw Error('词表不完整')
+ return {ranks,meanings,ox:ox.startsWith('aardvark')?ox:''}
+}
+$('online').onchange=()=>{if(!chapters.length)levels($('online').checked?20200:12031)}
 let db,chapters=[],source,name
 function xml(t){
  const doc=new DOMParser().parseFromString(t,'application/xml')
@@ -100,7 +120,7 @@ function gloss(t,doc){
  for(const m of t.matchAll(/[a-zA-Zé]+(?:['’‑\/-][a-zA-Zé]+)*/g)){
  const k=m[0].toLowerCase().replaceAll('’',"'").replaceAll('‑','-')
  const hit=db.get(k)||db.get(k.replace(/'s$/,''))
- if(!hit||!L.value||hit[0]<=+L.value)continue
+ if(!hit?.[1]||!L.value||hit[0]<=+L.value)continue
  pos=m.index+m[0].length
  const el=doc.createElementNS('http://www.w3.org/1999/xhtml',doc===document?'b':'span')
  el.textContent='（'+hit[1].split(/；|, /)[0].replace(/^[a-z]+\.\s*/,'').slice(0,24)+'）'
@@ -115,7 +135,7 @@ function draw(){
  const h=document.createElement('h2');h.textContent=ch.title;R.append(h,gloss(ch.text,document))
  }
  $('html').disabled=!L.value||!chapters.length;$('epub').disabled=$('html').disabled||!source
- M.textContent=(chapters.length?($('dict').files.length?'自定义词表':'内置词表')+' · ':'')+chapters.length+' 个阅读单元 · '+R.querySelectorAll('b').length+' 处括注'
+ M.textContent=(chapters.length?label+' · ':'')+chapters.length+' 个阅读单元 · '+R.querySelectorAll('b').length+' 处括注'
 }
 L.onchange=()=>{if(chapters.length)draw()}
 $('start').onclick=async()=>{
@@ -132,12 +152,36 @@ $('start').onclick=async()=>{
  for(const item of x.split('/'))if(/^[pdi3srt]:/.test(item)&&!forms.has(item.slice(2)))forms.set(item.slice(2),v)
  }
  if(!db.size)throw Error('词表缺少排名或中文释义')
- levels(d?20200:12031);if(!L.value)L.value='5000'
- if(o)for(const row of (await o.text()).split(/\r?\n/)){
+ let supplement=o?await o.text():'',max=d?20200:12031
+ label=d?'自定义词表':'离线词库 12,031'
+ if(!d&&$('online').checked){
+ M.textContent='正在从 GitHub 加载词表…'
+ let lists
+ try{lists=cache||await loadLists();if(lists.ox)cache=lists}catch{label='在线加载失败，已用离线词库 12,031'}
+ if(lists){
+ const {ranks,meanings,ox}=lists
+ const extra=new Map(Object.entries({"n't": "不", "mm-hmm": "嗯", "o'clock": "点钟", "three-year": "三年的", "sauté": "嫩煎", "two-hour": "两小时的", "year-old": "岁的", "six-month": "六个月的", "y'all": "你们", "twenty-eight": "二十八", "five-year-old": "五岁的", "twenty-seven": "二十七", "eighteenth-century": "十八世纪的", "six-year-old": "六岁的", "six-year": "六年的", "three-year-old": "三岁的", "thirty-two": "三十二", "arab-israeli": "阿以之间的", "decode": "解码", "three-hour": "三小时的", "half-century": "半个世纪", "seven-year": "七年的", "four-day": "四天的", "seven-year-old": "七岁的", "three-month": "三个月的", "forty-eight": "四十八", "sixty-five": "六十五", "five-day": "五天的", "thirty-four": "三十四", "civil-military": "军民之间的", "eight-year-old": "八岁的", "teacher-librarian": "兼任图书管理员的教师", "three-time": "三次的", "neoliberal": "新自由主义的", "four-year-old": "四岁的", "us-led": "美国主导的", "fifty-five": "五十五", "five-minute": "五分钟的", "nine-year-old": "九岁的", "israeli-palestinian": "以巴之间的", "underly": "构成基础", "two-year-old": "两岁的", "mexican-american": "墨西哥裔美国人", "student-athlete": "学生运动员", "aesthetically": "从美学角度", "half-mile": "半英里", "all-white": "全白的", "spanish-speaking": "说西班牙语的", "one-room": "单间的", "eight-year": "八年的", "old-growth": "原始林的", "ten-year-old": "十岁的", "medium-low": "中低的", "likert-type": "李克特量表式的", "four-hour": "四小时的", "adaptability": "适应能力", "three-week": "三周的", "third-largest": "第三大的", "ten-year": "十年的", "six-day": "六天的", "co-found": "共同创立", "spanish-language": "西班牙语的", "sixteenth-century": "十六世纪的", "three-bedroom": "三居室的", "six-week": "六周的", "three-part": "三部分的", "euro-american": "欧美的", "smallmouth": "小口的", "ninety-five": "九十五", "no-fly": "禁飞的", "lightbulb": "电灯泡"}))
+ const local=db;db=new Map()
+ const mapped=new Map()
+ ranks.forEach((word,i)=>{
+ const k=word.trim(),base=local.get(k),g=base?.[1]||meanings.get(k)||extra.get(k)
+ if(!db.has(k)){
+ const v=[i+1,g||''];db.set(k,v);if(base)mapped.set(base,v)
+ }
+ })
+ for(const [k,v] of forms)if(mapped.has(v))forms.set(k,mapped.get(v));else forms.delete(k)
+ if(!o)supplement=ox
+ label='COCA 20,200'+(o?'':ox?' + 牛津补充':' · 牛津表未加载')
+ max=20200
+ }
+ }
+ levels(max);if(!L.value)L.value='5000'
+ if(supplement)for(const row of supplement.split(/\r?\n/)){
  const w=row.split(/\s/)[0].toLowerCase(),g=row.match(/[一-龥].*/)?.[0]
- if(w&&g&&!db.has(w))db.set(w,[20201,g])
+ if(w&&g&&!db.get(w)?.[1])db.set(w,[db.get(w)?.[0]||20201,g])
  }
  for(const [k,v] of forms)if(!db.has(k))db.set(k,v)
+ if(o)label+=' + 自选补充表'
  if(/\.epub$/i.test(f.name)){
  source=await f.arrayBuffer()
  const z=await JSZip.loadAsync(source)
