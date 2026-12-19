@@ -40,7 +40,8 @@
 离线阅读请下载整个仓库并解压，将 index.html、frequency.js、gloss0.js 和 gloss1.js 放在一起，用支持 DecompressionStream 的新版浏览器打开 index.html。
 
 ## AI主题外刊阅读群
-<img width="668" height="1054" alt="9910df801c20f6becb56b6faf9be0946" src="https://github.com/user-attachments/assets/8f149a7c-d8b3-4790-80d5-5e1d7ccc3025" />
+<img src="https://github.com/user-attachments/assets/8f149a7c-d8b3-4790-80d5-5e1d7ccc3025" width="400" alt="截图">
+
 
 
 ## 数据来源与许可
