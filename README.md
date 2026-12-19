@@ -39,6 +39,10 @@
 
 离线阅读请下载整个仓库并解压，将 index.html、frequency.js、gloss0.js 和 gloss1.js 放在一起，用支持 DecompressionStream 的新版浏览器打开 index.html。
 
+## AI主题外刊阅读群
+<img width="668" height="1054" alt="9910df801c20f6becb56b6faf9be0946" src="https://github.com/user-attachments/assets/8f149a7c-d8b3-4790-80d5-5e1d7ccc3025" />
+
+
 ## 数据来源与许可
 
 - frequency.js 基于 Robyn Speer 的 [wordfreq](https://github.com/rspeer/wordfreq) 英语数据 large_en.msgpack.gz，筛选英文拼写，按词频分组还原相对频率，合并部分屈折词形后重新排序，保留前 50,000 项。此为随读估算排名，非 COCA 或官方词汇量测验。改编数据采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)，请保留文件内完整署名与许可。感谢 OpenSubtitles 和 Marc Brysbaert 等作者，SUBTLEX 数据可免费获取。网页使用独立编写的查询代码。
